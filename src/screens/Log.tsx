@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { byId, EXERCISES, tutorialUrl, type Exercise } from '../data/exercises'
-import { Empty, Icon, Sheet, Toggle } from '../components/ui'
+import { Empty, Icon, Seg, Sheet, Toggle } from '../components/ui'
 import { candidates } from '../lib/plan'
 import { bestEver, bestSet, e1rm, fmtDate, fmtKg, lastTime, target, volume } from '../lib/stats'
 import { getState, setState, uid, useStore, type Session, type Split } from '../lib/store'
@@ -170,10 +170,10 @@ function Active({ go, onFinish }: { go: (h: string) => void; onFinish: (s: Sessi
           <button className="text-btn sm" onClick={() => setRest(null)}>Skip</button>
         </div>
       )}
-      <SwapSheet open={swap != null} close={() => setSwap(null)} current={swap != null ? d.entries[swap]?.exId : undefined} pick={(id) => {
+      <SwapSheet open={swap != null} close={() => setSwap(null)} current={swap != null ? d.entries[swap]?.exId : undefined} pick={(id, keep) => {
         const old = d.entries[swap!].exId
         upd((dd) => ({ ...dd, entries: dd.entries.map((x, i) => (i === swap ? { ...x, exId: id } : x)) }))
-        setState((st) => st.plan ? ({ ...st, plan: { ...st.plan, splits: st.plan.splits.map((sp) => sp.id !== d.splitId ? sp : { ...sp, items: sp.items.map((it) => it.exId === old ? { ...it, exId: id } : it) }) } }) : st)
+        if (keep) setState((st) => st.plan ? ({ ...st, plan: { ...st.plan, splits: st.plan.splits.map((sp) => sp.id !== d.splitId ? sp : { ...sp, items: sp.items.map((it) => it.exId === old ? { ...it, exId: id } : it) }) } }) : st)
         setSwap(null)
       }} />
       <PickSheet open={adding} close={() => setAdding(false)} pick={(id) => { upd((dd) => ({ ...dd, entries: [...dd.entries, { exId: id, sets: [0, 1, 2].map(() => ({ kg: null, reps: null, done: false })) }] })); setAdding(false) }} />
@@ -188,14 +188,28 @@ function Active({ go, onFinish }: { go: (h: string) => void; onFinish: (s: Sessi
   )
 }
 
-function SwapSheet({ open, close, current, pick }: { open: boolean; close: () => void; current?: string; pick: (id: string) => void }) {
+function SwapSheet({ open, close, current, pick }: { open: boolean; close: () => void; current?: string; pick: (id: string, keep: boolean) => void }) {
+  const [keep, setKeep] = useState<'today' | 'plan'>('today')
+  const [q, setQ] = useState('')
   const st = getState()
   const ex = current ? byId(current, st.custom) : undefined
-  const list = ex && st.profile ? candidates(ex.pattern, st.profile, st.custom).filter((e) => e.id !== ex.id) : []
+  const similar = ex && st.profile ? candidates(ex.pattern, st.profile, st.custom).filter((e) => e.id !== ex.id) : []
+  const all: Exercise[] = q.trim() ? [...EXERCISES, ...st.custom].filter((e) => e.id !== ex?.id && e.name.toLowerCase().includes(q.toLowerCase())) : []
+  const choose = (id: string) => { pick(id, keep === 'plan'); setQ(''); setKeep('today') }
+  const row = (e: Exercise) => <button key={e.id} className="list-row" onClick={() => choose(e.id)}><span>{e.name}</span><span className="muted sm">{e.primary.join(' · ')}</span></button>
   return (
     <Sheet open={open} onClose={close} title="Swap exercise">
-      <p className="muted sm">Same movement, using equipment you have. This also updates your plan.</p>
-      {list.length ? list.map((e) => <button key={e.id} className="list-row" onClick={() => pick(e.id)}><span>{e.name}</span><span className="muted sm">{e.primary.join(' · ')}</span></button>) : <p className="muted">No other options with your equipment. Add more in Settings.</p>}
+      <Seg value={keep} onChange={setKeep} options={[{ key: 'today', label: 'Just today' }, { key: 'plan', label: 'Change my plan' }]} />
+      <p className="muted sm mt8">{keep === 'today' ? "Machine taken? Log something else today. Your plan stays the same." : 'From now on, this day will use the new exercise.'}</p>
+      <label className="search mt8"><Icon name="search" size={16} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search any exercise" aria-label="Search any exercise" /></label>
+      <div className="sheet-list">
+        {q.trim()
+          ? (all.length ? all.map(row) : <p className="muted">No match. Try another name.</p>)
+          : <>
+            {similar.length > 0 && <div className="eyebrow dim mt8">Works the same muscles</div>}
+            {similar.length ? similar.map(row) : <p className="muted">No close matches with your equipment. Search above for any exercise.</p>}
+          </>}
+      </div>
     </Sheet>
   )
 }
