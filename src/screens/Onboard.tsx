@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import type { Avoid, Exercise, Muscle, Pattern } from '../data/exercises'
 import { EQUIPMENT, GYM_PRESETS, byId } from '../data/exercises'
 import { Choice, Icon, Sheet } from '../components/ui'
-import { FOCUS, GOALS, buildPlan, parseRoutine, slug, type ParsedDay } from '../lib/plan'
+import { FOCUS, GOALS, buildPlan, describeRoutine, parseRoutine, planFromDescription, slug, type ParsedDay } from '../lib/plan'
 import { getState, setState, uid, type Focus, type Goal, type Plan, type Profile } from '../lib/store'
 
 const AVOID: { key: Avoid | 'none'; label: string }[] = [
@@ -59,7 +59,7 @@ export function Onboard({ done, edit, importOnly }: { done: () => void; edit?: b
     </div>
   )
 
-  if (step === 'import') return <Import name={p.name} custom={custom} back={() => (importOnly ? done() : setStep('start'))} save={(pl, cus) => { setState((s) => ({ ...s, profile: s.profile ?? p, plan: pl, custom: cus })); done() }} />
+  if (step === 'import') return <Import name={p.name} profile={p} custom={custom} back={() => (importOnly ? done() : setStep('start'))} save={(pl, cus) => { setState((s) => ({ ...s, profile: s.profile ?? p, plan: pl, custom: cus })); done() }} />
 
   const head = (title: string, n: number, back: () => void) => (
     <header className="top">
@@ -167,13 +167,15 @@ function AddMachine({ open, close, add }: { open: boolean; close: () => void; ad
 
 type SR = { start: () => void; stop: () => void; onresult: (e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void; onend: () => void; continuous: boolean; interimResults: boolean; lang: string }
 
-function Import({ name, custom, back, save }: { name: string; custom: Exercise[]; back: () => void; save: (p: Plan, c: Exercise[]) => void }) {
+function Import({ name, profile, custom, back, save }: { name: string; profile: Profile; custom: Exercise[]; back: () => void; save: (p: Plan, c: Exercise[]) => void }) {
   const [mode, setMode] = useState<'speak' | 'upload' | 'type'>('type')
   const [text, setText] = useState('')
   const [listening, setListening] = useState(false)
   const [err, setErr] = useState('')
   const rec = useRef<SR | null>(null)
   const days: ParsedDay[] = useMemo(() => parseRoutine(text, custom), [text, custom])
+  const desc = useMemo(() => describeRoutine(text), [text])
+  const described = !days.length && text.trim().length > 0 && (desc.kinds.length > 0 || desc.days !== null)
   const SRC = (window as unknown as { SpeechRecognition?: new () => SR; webkitSpeechRecognition?: new () => SR })
   const Speech = SRC.SpeechRecognition ?? SRC.webkitSpeechRecognition
 
@@ -193,6 +195,11 @@ function Import({ name, custom, back, save }: { name: string; custom: Exercise[]
     if (!f) return
     if (!/text|csv|json|markdown/.test(f.type) && !/\.(txt|md|csv)$/i.test(f.name)) { setErr('For now, upload a text file (.txt). For a photo or PDF of your plan, copy the text and paste it in Type.'); return }
     setText(await f.text()); setMode('type'); setErr('')
+  }
+
+  const fromDescription = () => {
+    const pl = planFromDescription(text, profile, custom)
+    save({ ...pl, name: name ? `${name}'s routine` : 'My routine' }, custom)
   }
 
   const toPlan = () => {
@@ -244,7 +251,22 @@ function Import({ name, custom, back, save }: { name: string; custom: Exercise[]
         ))}
         <p className="muted sm">Names we didn't recognise are added as your own exercises.</p>
       </>}
-      <div className="cta"><button className="btn" disabled={!days.length} onClick={toPlan}>Looks right, save my plan</button></div>
+      {described && <>
+        <div className="eyebrow dim">We understood this</div>
+        <div className="card">
+          {desc.days !== null && <div className="row between line"><span>Days a week</span><span className="num">{desc.days}</span></div>}
+          {desc.kinds.length > 0 && <div className="row between line"><span>Your days</span><span className="right">{desc.kinds.join(', ')}</span></div>}
+        </div>
+        <p className="note"><Icon name="info" size={16} />You didn't name any exercises, so we'll fill these days with good ones for your gym. You can swap any of them later. To add your own, say each one like "hip thrust, 4 sets of 10".</p>
+      </>}
+      {!days.length && !described && text.trim().length > 0 && (
+        <p className="note"><Icon name="info" size={16} />We couldn't find exercises yet. Say each one with sets and reps, like "Day 1 lower: hip thrust, 4 sets of 10. Romanian deadlift, 3 by 10."</p>
+      )}
+      <div className="cta">
+        {described
+          ? <button className="btn" onClick={fromDescription}>Build these days for me</button>
+          : <button className="btn" disabled={!days.length} onClick={toPlan}>Looks right, save my plan</button>}
+      </div>
     </div>
   )
 }

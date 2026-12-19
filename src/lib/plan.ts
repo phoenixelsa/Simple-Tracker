@@ -104,7 +104,7 @@ export function buildPlan(p: Profile, custom: Exercise[] = []): Plan {
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim()
 const stop = new Set(['the', 'a', 'with', 'and', 'of', 'on', 'db', 'bb', 'dumbbell', 'barbell', 'machine', 'cable'])
 
-export function matchExercise(name: string, custom: Exercise[] = []): Exercise | null {
+export function matchExercise(name: string, custom: Exercise[] = [], min = 0.6): Exercise | null {
   const n = norm(name)
   const all = [...EXERCISES, ...custom]
   const exact = all.find((e) => norm(e.name) === n)
@@ -120,7 +120,7 @@ export function matchExercise(name: string, custom: Exercise[] = []): Exercise |
     const bonus = ['dumbbell', 'barbell', 'machine', 'cable', 'band'].some((k) => n.includes(k) && norm(e.name).includes(k)) ? 0.1 : 0
     if (sc + bonus > score) { score = sc + bonus; best = e }
   }
-  return score >= 0.6 ? best : null
+  return score >= min ? best : null
 }
 
 const numWords: Record<string, string> = { one: '1', two: '2', three: '3', four: '4', five: '5', six: '6', seven: '7', eight: '8', nine: '9', ten: '10', eleven: '11', twelve: '12', fifteen: '15', twenty: '20' }
@@ -148,14 +148,67 @@ export function parseRoutine(text: string, custom: Exercise[] = []): ParsedDay[]
       rest = /\d/.test(after) ? after : ''
       if (!rest) continue
     }
-    const m = rest.match(/^(.*?)[\s,:\-–]*(\d+)\s*(?:x|×|sets?\s*(?:of|x)?)\s*(\d+(?:\s*(?:-|–|to)\s*\d+)?)/i)
-    if (!m) continue
-    const name = m[1].replace(/^(then|and|do|next)\s+/i, '').trim()
-    if (!name) continue
-    if (!cur) { cur = { name: 'Day 1', lines: [] }; days.push(cur) }
-    cur.lines.push({ raw: c, name, sets: +m[2], reps: m[3].replace(/\s*(to|–)\s*/, '-').replace(/\s/g, ''), match: matchExercise(name, custom) })
+    const m = rest.match(/^(.*?)[\s,:\-–]*(\d+)\s*(?:x|×|by|sets?\s*(?:of|x|by)?)\s*(\d+(?:\s*(?:-|–|to)\s*\d+)?)/i)
+    if (m) {
+      const name = m[1].replace(/^(then|and|do|next)\s+/i, '').trim()
+      if (!name) continue
+      if (!cur) { cur = { name: 'Day 1', lines: [] }; days.push(cur) }
+      cur.lines.push({ raw: c, name, sets: +m[2], reps: m[3].replace(/\s*(to|–)\s*/, '-').replace(/\s/g, ''), match: matchExercise(name, custom) })
+      continue
+    }
+    // A line that is just a known exercise name (common when speaking): default to 3 x 10.
+    const bare = rest.replace(/^(then|and|do|next|i do)\s+/i, '').replace(/[.,]$/, '').trim()
+    if (bare && bare.split(/\s+/).length <= 5) {
+      const ex = matchExercise(bare, custom, 0.99)
+      if (ex) {
+        if (!cur) { cur = { name: 'Day 1', lines: [] }; days.push(cur) }
+        cur.lines.push({ raw: c, name: bare, sets: 3, reps: '10', match: ex })
+      }
+    }
   }
   return days.filter((d) => d.lines.length)
+}
+
+// When someone describes their routine in words without naming exercises
+// ("I train 3 times a week, upper body, lower body, full body"), pick out the day types.
+const kinds: [RegExp, string, keyof typeof T][] = [
+  [/upper/i, 'Upper body', 'upperA'],
+  [/lower/i, 'Lower body', 'lowerA'],
+  [/full\s*body/i, 'Full body', 'fullA'],
+  [/push/i, 'Push', 'push'],
+  [/pull/i, 'Pull', 'pull'],
+  [/\blegs?\b|leg day/i, 'Legs', 'legs'],
+  [/glute/i, 'Glutes', 'glutesShoulders'],
+]
+
+export function describeRoutine(text: string): { days: number | null; kinds: string[] } {
+  const t = text.replace(/\b(one|two|three|four|five|six|seven)\b/gi, (w) => numWords[w.toLowerCase()])
+  const d = t.match(/(\d)\s*(?:times|days|x)\s*(?:a|per|in a)?\s*week/i)
+  const found = kinds.filter(([re]) => re.test(t)).map(([, label]) => label)
+  return { days: d ? Math.min(6, Math.max(1, +d[1])) : null, kinds: found }
+}
+
+export function planFromDescription(text: string, p: Profile, custom: Exercise[] = []): Plan {
+  const { days, kinds: found } = describeRoutine(text)
+  const r = reps[p.goal]
+  const split: [string, Slot[]][] = kinds.filter(([, label]) => found.includes(label)).map(([, label, key]) => [label, T[key]])
+  if (!split.length) return buildPlan({ ...p, days: days ?? 3 }, custom)
+  const used = new Map<Pattern, number>()
+  const splits: Split[] = split.map(([name, slots]) => {
+    const items: PlanExercise[] = []
+    const ids = new Set<string>()
+    slots.forEach((s) => {
+      const list = candidates(s.p, p, custom).filter((e) => !ids.has(e.id))
+      if (!list.length) return
+      const n = used.get(s.p) ?? 0
+      used.set(s.p, n + 1)
+      const ex = list[n % list.length]
+      ids.add(ex.id)
+      items.push({ exId: ex.id, sets: s.main ? 4 : 3, reps: s.main ? r.main : r.acc })
+    })
+    return { id: uid(), name, subtitle: 'From your description', items }
+  })
+  return { name: 'My routine', splits, source: 'imported' }
 }
 
 export function slug(s: string) {
