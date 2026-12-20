@@ -1,3 +1,4 @@
+import { InstallCard } from '../components/InstallCard'
 import { byId } from '../data/exercises'
 import { Empty, Icon } from '../components/ui'
 import { bestSet, e1rm, fmtDate, fmtKg, lastTime, weekStart } from '../lib/stats'
@@ -28,6 +29,7 @@ export function Home({ go }: { go: (h: string) => void }) {
         <h1 className="display">{hi}{profile?.name ? `, ${profile.name}` : ''}</h1>
         {streak > 0 && <span className="streak"><Icon name="flame" size={14} />{streak} week streak</span>}
       </header>
+      <InstallCard />
       {draft ? (
         <button className="hero" onClick={() => go('#log')}><span className="eyebrow ink">In progress</span><strong className="display">{draft.splitName}</strong><span className="go"><Icon name="play" size={14} />Continue logging</span></button>
       ) : next ? (

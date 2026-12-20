@@ -204,3 +204,8 @@ textarea { resize: vertical; line-height: 1.5; }
 .mm-name { fill: var(--tx); font: 700 44px var(--num); letter-spacing: -0.01em; }
 .mm-line { fill: var(--mu); font: 400 30px Inter, sans-serif; }
 .mm-also { margin: 0; padding: 0 16px 14px; }
+
+.install-card { display: flex; flex-direction: column; gap: 12px; border: 1px solid var(--acc); border-radius: 18px; padding: 16px; margin: 16px 0; }
+.install-card > div:first-child { display: flex; flex-direction: column; gap: 4px; }
+.install-actions { display: flex; align-items: center; gap: 12px; }
+.install-actions .btn { width: auto; padding: 10px 20px; font-size: 14px; }
