@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { MuscleMap, viewsFor } from '../components/MuscleMap'
 import { byId, EXERCISES, hasEquip, tutorialUrl, type Exercise, type Muscle } from '../data/exercises'
 import { Choice, Empty, Icon, LineChart, Top } from '../components/ui'
 import { bestSet, e1rm, fmtDate, fmtKg } from '../lib/stats'
@@ -14,18 +15,15 @@ const GROUPS: { label: string; muscles: Muscle[] }[] = [
   { label: 'Core', muscles: ['Core'] },
 ]
 
-/** Anatomy figure for an exercise. Real renders go in public/figures/<id>.jpg; until then a placeholder shows. */
+/** Labelled muscle map for an exercise (front, back or both views). */
 export function Figure({ ex, small }: { ex: Exercise; small?: boolean }) {
-  const [ok, setOk] = useState(true)
+  if (viewsFor(ex).length) return <MuscleMap ex={ex} compact={small} />
   return (
     <div className={'figure' + (small ? ' small' : '')}>
-      {ok ? <img src={`${import.meta.env.BASE_URL}figures/${ex.id}.jpg`} alt={`Muscles worked in ${ex.name}`} onError={() => setOk(false)} /> : (
-        <div className="figure-ph">
-          <span className="eyebrow">Muscles worked</span>
-          <strong className="display">{ex.primary.join(' + ') || 'Full body'}</strong>
-          {ex.secondary.length > 0 && <span className="muted sm">Also: {ex.secondary.join(', ')}</span>}
-        </div>
-      )}
+      <div className="figure-ph">
+        <span className="eyebrow">Muscles worked</span>
+        <strong className="display">Full body</strong>
+      </div>
     </div>
   )
 }

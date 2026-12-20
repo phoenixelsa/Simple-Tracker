@@ -191,3 +191,15 @@ textarea { resize: vertical; line-height: 1.5; }
 .tabbar a { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; color: var(--di); font-weight: 500; padding: 4px 0; }
 .tabbar a.on { color: var(--acc); font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* Muscle map: labelled anatomy chart */
+.muscle-map { border-radius: 20px; overflow: hidden; background: #000; display: flex; flex-direction: column; }
+.muscle-map .mm-view { display: block; width: 100%; height: auto; }
+.mm-dot { fill: #fff; stroke: #050506; stroke-width: 3; }
+.mm-lead { fill: none; stroke: var(--acc); stroke-width: 2.5; }
+.mm-s .mm-lead { stroke: #7fd9cb; opacity: 0.8; }
+.mm-tag { fill: var(--acc); font: 700 26px var(--num); letter-spacing: 0.06em; }
+.mm-s .mm-tag { fill: #7fd9cb; }
+.mm-name { fill: var(--tx); font: 700 44px var(--num); letter-spacing: -0.01em; }
+.mm-line { fill: var(--mu); font: 400 30px Inter, sans-serif; }
+.mm-also { margin: 0; padding: 0 16px 14px; }
