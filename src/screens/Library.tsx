@@ -75,7 +75,7 @@ export function ExerciseDetail({ id }: { id: string }) {
       <Figure ex={ex} />
       <div className="wrap">{ex.primary.map((m) => <span key={m} className="tag solid">{m}</span>)}{ex.secondary.map((m) => <span key={m} className="tag">{m}</span>)}</div>
       {ex.cues.length > 0 && <div className="card"><h2 className="h3">How to do it</h2><ol className="cues">{ex.cues.map((c) => <li key={c}>{c}</li>)}</ol></div>}
-      <a className="outline" href={tutorialUrl(ex)} target="_blank" rel="noreferrer"><Icon name="play" size={16} />Watch a tutorial on YouTube</a>
+      <a className="outline watch" href={tutorialUrl(ex)} target="_blank" rel="noreferrer"><Icon name="play" size={16} />Watch a tutorial on YouTube</a>
       <div className="card">
         <div className="row between"><h2 className="h3">Your history</h2>{best && <span className="num gold">Best {fmtKg(best.kg)} kg × {best.reps}</span>}</div>
         {hist.length ? <>

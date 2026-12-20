@@ -1,3 +1,4 @@
+import { SHORTS } from './tutorials'
 // Exercise library. `equip` lists the equipment an exercise needs: every
 // item in one inner list must be available (any inner list is enough).
 export type Pattern =
@@ -132,5 +133,8 @@ export const byId = (id: string, custom: Exercise[] = []) =>
 export const hasEquip = (ex: Exercise, have: string[]) =>
   ex.equip.some((need) => need.every((n) => n === 'Bodyweight' || have.includes(n)))
 
+/** The exact Short for a library exercise; a search for custom ones. */
 export const tutorialUrl = (ex: Exercise) =>
-  `https://www.youtube.com/results?search_query=${encodeURIComponent(ex.name + ' form shorts')}`
+  SHORTS[ex.id]
+    ? `https://www.youtube.com/shorts/${SHORTS[ex.id]}`
+    : `https://www.youtube.com/results?search_query=${encodeURIComponent(ex.name + ' form shorts')}`

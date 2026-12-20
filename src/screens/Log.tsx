@@ -131,7 +131,7 @@ function Active({ go, onFinish }: { go: (h: string) => void; onFinish: (s: Sessi
               <button className="icon-btn" aria-label="Swap exercise" onClick={() => setSwap(ei)}><Icon name="swap" size={18} /></button>
             </div>
             {prefs.muscles && ex && <Figure ex={ex} small />}
-            {prefs.tutorial && ex && <a className="outline sm" href={tutorialUrl(ex)} target="_blank" rel="noreferrer"><Icon name="play" size={14} />Watch how to do it</a>}
+            {prefs.tutorial && ex && <a className="outline sm watch" href={tutorialUrl(ex)} target="_blank" rel="noreferrer"><Icon name="play" size={14} />Watch how to do it</a>}
             <div className="set head"><span>Set</span><span>Last time</span><span>kg</span><span>Reps</span><span /></div>
             {e.sets.map((s, si) => {
               const ls = last?.sets[si] ?? last?.sets[last.sets.length - 1]

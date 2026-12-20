@@ -85,6 +85,7 @@ textarea { resize: vertical; line-height: 1.5; }
 .radio i { width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--di); flex: none; display: grid; place-items: center; }
 .radio.on { border-color: var(--acc); } .radio.on strong { color: var(--acc); } .radio.on i { background: var(--acc); border-color: var(--acc); color: #050506; }
 .outline-acc { border: 1px solid var(--acc); }
+.outline.watch { background: var(--acc); border-color: var(--acc); color: #050506; font-weight: 700; }
 .split-prev { border-top: 1px solid var(--line); padding-top: 10px; display: flex; flex-direction: column; gap: 2px; }
 .modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .modes button { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px; border-radius: 16px; background: var(--s1); border: 1px solid var(--line); font-weight: 600; font-size: 13px; }
