@@ -68,18 +68,10 @@ function ViewPanel({ view, ex, compact }: { view: View; ex: Exercise; compact?: 
     })
     .sort((a, b) => a.ay - b.ay)
 
-  // Crop to the muscles in compact mode, keep the whole figure otherwise.
-  let top = 0
+  // In compact mode keep the head (it's Vegaas) and trim only below the lowest muscle.
+  const top = 0
   let bottom = IMG_H
-  if (compact && labels.length) {
-    top = Math.max(0, Math.min(...labels.map((l) => l.ay)) - 190)
-    bottom = Math.min(IMG_H, Math.max(...labels.map((l) => l.ay)) + 190)
-    if (bottom - top < 480) {
-      const mid = (top + bottom) / 2
-      top = Math.max(0, mid - 240)
-      bottom = Math.min(IMG_H, top + 480)
-    }
-  }
+  if (compact && labels.length) bottom = Math.min(IMG_H, Math.max(560, Math.max(...labels.map((l) => l.ay)) + 190))
 
   // Stack labels so they never overlap, then pull them back inside the crop.
   let prev = -Infinity
