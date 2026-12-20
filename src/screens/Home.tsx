@@ -1,7 +1,7 @@
 import { InstallCard } from '../components/InstallCard'
 import { byId } from '../data/exercises'
 import { Empty, Icon } from '../components/ui'
-import { bestSet, e1rm, fmtDate, fmtKg, lastTime, weekStart } from '../lib/stats'
+import { bestSet, e1rm, fmtDate, fmtSet, lastTime, weekStart } from '../lib/stats'
 import { useStore } from '../lib/store'
 import { nextSplit, startSession } from './Log'
 
@@ -65,7 +65,7 @@ export function Home({ go }: { go: (h: string) => void }) {
             return (
               <div key={e.exId} className="row between line">
                 <span className="muted sm">{byId(e.exId, custom)?.name}</span>
-                <span className="num">{b ? `${fmtKg(b.kg!)} × ${b.reps}` : '—'} {diff != null && <em className={diff > 0.01 ? 'acc' : diff < -0.01 ? 'down' : 'dim'}>{diff > 0.01 ? '▲' : diff < -0.01 ? '▼' : '='}</em>}</span>
+                <span className="num">{b ? fmtSet(b.kg, b.reps, false) : '—'} {diff != null && <em className={diff > 0.01 ? 'acc' : diff < -0.01 ? 'down' : 'dim'}>{diff > 0.01 ? '▲' : diff < -0.01 ? '▼' : '='}</em>}</span>
               </div>
             )
           })}

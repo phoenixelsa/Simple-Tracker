@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { byId, EXERCISES, tutorialUrl, type Exercise } from '../data/exercises'
 import { Empty, Icon, Seg, Sheet, Toggle } from '../components/ui'
 import { candidates } from '../lib/plan'
-import { bestEver, bestSet, e1rm, fmtDate, fmtKg, lastTime, target, volume } from '../lib/stats'
+import { bestEver, bestSet, e1rm, fmtDate, fmtKg, fmtSet, lastTime, target, volume } from '../lib/stats'
 import { getState, setState, uid, useStore, type Session, type Split } from '../lib/store'
 import { Figure } from './Library'
 
@@ -141,20 +141,22 @@ function Active({ go, onFinish }: { go: (h: string) => void; onFinish: (s: Sessi
               return (
                 <div key={si} className={'set' + (si === active ? ' on' : '') + (s.done ? ' done' : '')}>
                   <span className="num dim">{si + 1}</span>
-                  <span className="sm muted num">{ls ? `${fmtKg(ls.kg ?? 0)} × ${ls.reps}` : '—'}</span>
-                  <input inputMode="decimal" aria-label={`Set ${si + 1} kg`} value={s.kg ?? ''} placeholder={tg ? fmtKg(tg.kg) : ls ? fmtKg(ls.kg ?? 0) : 'kg'} onChange={(ev) => setV({ kg: ev.target.value === '' ? null : parseFloat(ev.target.value.replace(',', '.')) })} />
+                  <span className="sm muted num">{ls ? `${ls.kg ? fmtKg(ls.kg) : 'BW'} × ${ls.reps}` : '—'}</span>
+                  <input inputMode="decimal" aria-label={`Set ${si + 1} kg`} value={s.kg ?? ''} placeholder={tg ? (tg.kg ? fmtKg(tg.kg) : 'BW') : ls ? (ls.kg ? fmtKg(ls.kg) : 'BW') : 'kg'} onChange={(ev) => setV({ kg: ev.target.value === '' ? null : parseFloat(ev.target.value.replace(',', '.')) })} />
                   <input inputMode="numeric" aria-label={`Set ${si + 1} reps`} value={s.reps ?? ''} placeholder={tg ? String(tg.reps) : 'reps'} onChange={(ev) => setV({ reps: ev.target.value === '' ? null : parseInt(ev.target.value, 10) })} />
                   <button className={'tick' + (isPr ? ' pr' : '')} aria-label={s.done ? 'Undo set' : 'Complete set'} onClick={() => {
                     if (s.done) { setV({ done: false }); return }
-                    const kg = s.kg ?? tg?.kg ?? ls?.kg ?? null, reps = s.reps ?? tg?.reps ?? ls?.reps ?? null
-                    if (kg == null || reps == null) return
+                    // No weight typed and nothing to suggest means bodyweight (plank, push-up): log it as 0 kg.
+                    const reps = s.reps ?? tg?.reps ?? ls?.reps ?? null
+                    if (reps == null) return
+                    const kg = s.kg ?? tg?.kg ?? ls?.kg ?? 0
                     setV({ kg, reps, done: true })
                     setRest(Date.now() + getState().prefs.rest * 1000)
                   }}><Icon name={isPr ? 'star' : 'check'} size={16} /></button>
                 </div>
               )
             })}
-            {active >= 0 && last && target(last.sets[active], range) && (() => { const t = target(last.sets[active], range)!; return <p className="hint">To beat last time: {fmtKg(t.kg)} kg × {t.reps}</p> })()}
+            {active >= 0 && last && target(last.sets[active], range) && (() => { const t = target(last.sets[active], range)!; return <p className="hint">To beat last time: {t.kg ? `${fmtKg(t.kg)} kg` : 'bodyweight'} × {t.reps}</p> })()}
             <div className="row gap8">
               <button className="text-btn sm" onClick={() => upd((dd) => ({ ...dd, entries: dd.entries.map((x, i) => i !== ei ? x : { ...x, sets: [...x.sets, { kg: null, reps: null, done: false }] }) }))}><Icon name="plus" size={14} />Add set</button>
               {e.sets.length > 1 && <button className="text-btn sm dim" onClick={() => upd((dd) => ({ ...dd, entries: dd.entries.map((x, i) => i !== ei ? x : { ...x, sets: x.sets.slice(0, -1) }) }))}><Icon name="minus" size={14} />Remove set</button>}
@@ -241,7 +243,7 @@ function Summary({ s, close }: { s: Session; close: () => void }) {
         <div><b className={'num' + (pvol && vol > pvol ? ' acc' : '')}>{pvol ? `${vol >= pvol ? '+' : ''}${Math.round(((vol - pvol) / pvol) * 100)}%` : `${Math.round(vol)}`}</b><span>{pvol ? 'Volume vs last' : 'kg lifted'}</span></div>
         <div><b className={'num' + (prs.length ? ' gold' : '')}>{prs.length}</b><span>New bests</span></div>
       </div>
-      {prs.length > 0 && <div className="card">{prs.map((e) => { const b = bestSet(e.sets)!; return <div key={e.exId} className="row between line"><span><Icon name="star" size={14} className="gold" /> {byId(e.exId, custom)?.name}</span><span className="num">{fmtKg(b.kg!)} kg × {b.reps}</span></div> })}</div>}
+      {prs.length > 0 && <div className="card">{prs.map((e) => { const b = bestSet(e.sets)!; return <div key={e.exId} className="row between line"><span><Icon name="star" size={14} className="gold" /> {byId(e.exId, custom)?.name}</span><span className="num">{fmtSet(b.kg, b.reps)}</span></div> })}</div>}
       <div className="cta"><button className="btn" onClick={close}>Done</button></div>
     </div>
   )

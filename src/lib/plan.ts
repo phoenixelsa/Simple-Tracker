@@ -104,8 +104,21 @@ export function buildPlan(p: Profile, custom: Exercise[] = []): Plan {
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim()
 const stop = new Set(['the', 'a', 'with', 'and', 'of', 'on', 'db', 'bb', 'dumbbell', 'barbell', 'machine', 'cable'])
 
+// Gym shorthand people type or say, mapped to the library name.
+const ALIASES: [RegExp, string][] = [
+  [/\b(rdls?|romanian deadlifts?)\b/, 'romanian deadlift'],
+  [/\b(ohp|overhead press(es)?)\b/, 'shoulder press'],
+  [/\b(chest|cable|pec) fl(y|ies|ys|yes)\b|^fl(y|ies|ys|yes)$/, 'pec deck'],
+  [/\b(rear delt|reverse) fl(y|ies|ys|yes)\b/, 'rear delt fly'],
+  [/\bpull ?downs?\b/, 'lat pulldown'],
+  [/\bskull ?crushers?\b/, 'overhead extension'],
+  [/\bsplit squats?\b/, 'bulgarian split squat'],
+  [/\bhip abductions?\b/, 'abductor machine'],
+]
+
 export function matchExercise(name: string, custom: Exercise[] = [], min = 0.6): Exercise | null {
-  const n = norm(name)
+  let n = norm(name)
+  for (const [re, to] of ALIASES) if (re.test(n)) { n = n.replace(re, to); break }
   const all = [...EXERCISES, ...custom]
   const exact = all.find((e) => norm(e.name) === n)
   if (exact) return exact
@@ -141,8 +154,11 @@ export function parseRoutine(text: string, custom: Exercise[] = []): ParsedDay[]
     let rest = c
     if (dayM && (c.endsWith(':') || /^day|day$/i.test(dayM[1]) || !/\d/.test(c) || /^(monday|tuesday|wednesday|thursday|friday|saturday|sunday)/i.test(c))) {
       const title = dayM[1].replace(/\b\w/g, (x) => x.toUpperCase())
-      const after = dayM[2].replace(/^is\s+/i, '').trim()
-      const label = after && !/\d/.test(after) ? `${title} · ${after.replace(/[:.]$/, '')}` : title
+      let after = dayM[2].replace(/^is\s+/i, '').trim()
+      let label = /^day[:.]?$/i.test(after) ? `${title} day` : after && !/\d/.test(after) ? `${title} · ${after.replace(/[:.]$/, '')}` : title
+      // "Day 1 Lower: hip thrust 4x10" keeps "Lower" as the day's name.
+      const named = /\d/.test(after) && after.match(/^([a-z][a-z &]{1,20}?)\s*[:\-–]\s*(.+)$/i)
+      if (named && !/\d/.test(named[1])) { label = `${title} · ${named[1].replace(/\b\w/g, (x) => x.toUpperCase())}`; after = named[2] }
       cur = { name: label, lines: [] }
       days.push(cur)
       rest = /\d/.test(after) ? after : ''

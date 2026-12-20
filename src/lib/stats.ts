@@ -39,15 +39,23 @@ export function parseRange(r: string) {
 export function target(last: SetLog | undefined, range: string, step = 2.5) {
   const { lo, hi } = parseRange(range)
   if (!last || last.kg == null || last.reps == null) return null
+  if (last.kg === 0) return { kg: 0, reps: last.reps + 1 } // bodyweight: add reps, not weight
   if (last.reps >= hi) return { kg: last.kg + step, reps: lo }
   return { kg: last.kg, reps: last.reps + 1 }
 }
 
-/** Exponentially smoothed weight trend, like a moving average that reacts to recent days more. */
-export function trend(weighs: Weigh[], alpha = 0.15) {
+/** Exponentially smoothed weight trend. Smoothing is per day, so a weekly weigh-in moves the line more than a daily one. */
+export function trend(weighs: Weigh[], daily = 0.15) {
   const sorted = [...weighs].sort((a, b) => a.date.localeCompare(b.date))
   let t: number | null = null
-  return sorted.map((w) => { t = t == null ? w.kg : t + alpha * (w.kg - t); return { ...w, trend: t } })
+  let prev = ''
+  return sorted.map((w) => {
+    const gap = prev ? Math.max(1, (Date.parse(w.date) - Date.parse(prev)) / 864e5) : 1
+    const a = 1 - Math.pow(1 - daily, gap)
+    t = t == null ? w.kg : t + a * (w.kg - t)
+    prev = w.date
+    return { ...w, trend: t }
+  })
 }
 
 export function perWeek(points: { date: string; trend: number }[]) {
@@ -72,3 +80,7 @@ export const fmtDate = (t: number | string, opts: Intl.DateTimeFormatOptions = {
   new Date(typeof t === 'string' ? t + 'T00:00' : t).toLocaleDateString('en-IN', opts)
 
 export const fmtKg = (n: number) => (Math.round(n * 10) / 10).toString()
+
+/** "42.5 kg × 10", or "BW × 45" for a bodyweight set. */
+export const fmtSet = (kg: number | null | undefined, reps: number | null | undefined, unit = true) =>
+  `${kg ? fmtKg(kg) + (unit ? ' kg' : '') : 'BW'} × ${reps ?? '—'}`

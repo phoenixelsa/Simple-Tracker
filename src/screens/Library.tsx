@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { MuscleMap, viewsFor } from '../components/MuscleMap'
 import { byId, EXERCISES, hasEquip, tutorialUrl, type Exercise, type Muscle } from '../data/exercises'
 import { Choice, Empty, Icon, LineChart, Top } from '../components/ui'
-import { bestSet, e1rm, fmtDate, fmtKg } from '../lib/stats'
+import { bestSet, e1rm, fmtDate, fmtKg, fmtSet } from '../lib/stats'
 import { useStore } from '../lib/store'
 
 const GROUPS: { label: string; muscles: Muscle[] }[] = [
@@ -77,10 +77,10 @@ export function ExerciseDetail({ id }: { id: string }) {
       {ex.cues.length > 0 && <div className="card"><h2 className="h3">How to do it</h2><ol className="cues">{ex.cues.map((c) => <li key={c}>{c}</li>)}</ol></div>}
       <a className="outline watch" href={tutorialUrl(ex)} target="_blank" rel="noreferrer"><Icon name="play" size={16} />Watch a tutorial on YouTube</a>
       <div className="card">
-        <div className="row between"><h2 className="h3">Your history</h2>{best && <span className="num gold">Best {fmtKg(best.kg)} kg × {best.reps}</span>}</div>
+        <div className="row between"><h2 className="h3">Your history</h2>{best && <span className="num gold">Best {fmtSet(best.kg, best.reps)}</span>}</div>
         {hist.length ? <>
           <LineChart series={[{ values: hist.map((x) => x.b!.kg!) }]} dots fmt={(n) => fmtKg(n)} />
-          {hist.slice(-5).reverse().map((x) => <div key={x.s.id} className="row between line"><span className="muted sm">{fmtDate(x.s.start)}</span><span className="num">{fmtKg(x.b!.kg!)} kg × {x.b!.reps}</span></div>)}
+          {hist.slice(-5).reverse().map((x) => <div key={x.s.id} className="row between line"><span className="muted sm">{fmtDate(x.s.start)}</span><span className="num">{fmtSet(x.b!.kg, x.b!.reps)}</span></div>)}
         </> : <p className="muted sm">Log this exercise to see your progress here.</p>}
       </div>
     </div>

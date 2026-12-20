@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { byId, type Muscle } from '../data/exercises'
 import { Bars, Empty, Icon, LineChart, Seg } from '../components/ui'
-import { bestSet, e1rm, fmtDate, fmtKg, measureSeries, perWeek, trend, weekStart } from '../lib/stats'
+import { bestSet, e1rm, fmtDate, fmtKg, fmtSet, measureSeries, perWeek, trend, weekStart } from '../lib/stats'
 import { MEASURES, setState, today, useStore, type Goal, type Measure } from '../lib/store'
 
 const strengthGoals: Goal[] = ['muscle', 'strength']
@@ -106,6 +106,6 @@ function Strength() {
     </div>
     <div className="card"><div className="row between"><h2 className="h3">Workouts per week</h2><span className="num muted">last 8 weeks</span></div><Bars values={perWk} labels={weeks.map((w) => fmtDate(w, { day: 'numeric' }))} /></div>
     {top.length > 0 && <div className="card"><h2 className="h3">Sets per muscle · this week</h2>{top.map(([m, n]) => <div key={m} className="hbar"><span>{m}</span><div><i style={{ width: `${(n / max) * 100}%` }} /></div><b className="num">{n}</b></div>)}</div>}
-    {prs.length > 0 && <div className="card"><h2 className="h3">Personal bests</h2>{prs.slice(0, 6).map((p) => <div key={p.id} className="row between line"><span className="sm">{byId(p.id, custom)?.name}</span><span className="num gold">{fmtKg(p.kg)} × {p.reps} <em className="dim">{fmtDate(p.date)}</em></span></div>)}</div>}
+    {prs.length > 0 && <div className="card"><h2 className="h3">Personal bests</h2>{prs.slice(0, 6).map((p) => <div key={p.id} className="row between line"><span className="sm">{byId(p.id, custom)?.name}</span><span className="num gold">{fmtSet(p.kg, p.reps, false)} <em className="dim">{fmtDate(p.date)}</em></span></div>)}</div>}
   </>
 }

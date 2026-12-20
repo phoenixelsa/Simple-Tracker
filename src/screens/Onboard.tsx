@@ -10,7 +10,7 @@ const AVOID: { key: Avoid | 'none'; label: string }[] = [
   { key: 'shoulders', label: 'Shoulders' }, { key: 'wrists', label: 'Wrists' },
 ]
 const avoidNote: Record<Avoid, string> = {
-  knees: 'deep squats and lunges', back: 'heavy deadlifts, back squats and barbell rows',
+  knees: 'deep squats, walking lunges and split squats (reverse lunges stay, they are easier on knees)', back: 'heavy deadlifts, back squats and barbell rows',
   shoulders: 'overhead pressing, dips and barbell bench', wrists: 'push-ups, barbell bench and dips',
 }
 

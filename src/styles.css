@@ -53,7 +53,7 @@ p { margin: 0; }
 .outline { display: flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--line); border-radius: 14px; padding: 12px; font-weight: 600; font-size: 14px; color: var(--tx); width: 100%; }
 .outline.sm { padding: 8px; font-size: 13px; }
 .link { color: var(--mu); text-align: center; padding: 12px; }
-.cta { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 20px calc(16px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--bg) 30%); max-width: 520px; margin: 0 auto; z-index: 5; }
+.cta { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 20px calc(16px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--bg) 30%); max-width: 520px; margin: 0 auto; z-index: 11; }
 .cta.inline { position: static; padding: 0; background: none; }
 
 .brand { display: flex; align-items: center; gap: 10px; font: 700 13px var(--num); letter-spacing: 0.12em; padding: 16px 0 8px; }
@@ -209,3 +209,4 @@ textarea { resize: vertical; line-height: 1.5; }
 .install-card > div:first-child { display: flex; flex-direction: column; gap: 4px; }
 .install-actions { display: flex; align-items: center; gap: 12px; }
 .install-actions .btn { width: auto; padding: 10px 20px; font-size: 14px; }
+.screen.log { padding-bottom: 96px; }
